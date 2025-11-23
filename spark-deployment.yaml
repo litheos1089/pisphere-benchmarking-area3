@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: spark
+  namespace: default
+---
+# This is a basic Spark configuration template for deployment on Kubernetes.
+# Note: Spark typically uses the spark-submit CLI tool which dynamically creates
+# the driver and executors. We provide this file for a baseline deployment check (Test A).
+# For actual benchmarking, the script `run_spark_wordcount.sh` will use the official spark-submit container.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: spark-wordcount-template
+spec:
+  template:
+    metadata:
+      labels:
+        app: spark-driver
+    spec:
+      serviceAccountName: spark
+      containers:
+      - name: spark-driver
+        # Use a compatible, multi-arch Spark image with Hadoop support.
+        image: bitnami/spark:3.5.1-debian-11-r0 # Multi-arch compatible
+        command: ["/bin/bash", "-c"]
+        args:
+        - |
+          echo "This container is only a template check. Run the benchmark script instead."
+          sleep 3600 # Keep running for checking
+        resources:
+          # Define minimal explicit requests for the driver (adjust based on Pi/OptiPlex RAM)
+          requests:
+            memory: "512Mi"
+            cpu: "200m"
+          limits:
+            memory: "1024Mi"
+            cpu: "500m"
+        volumeMounts:
+        # Assuming the large file is mounted here. ADJUST THIS PATH to your data location!
+        - name: data-volume
+          mountPath: /data
+      volumes:
+      - name: data-volume
+        hostPath:
+          # NOTE: CHANGE THE PATH TO WHERE YOUR LARGE TEST FILE IS LOCATED
+          path: "/mnt/nfs/bigdata/dataset" 
+          type: Directory
+      restartPolicy: Never
